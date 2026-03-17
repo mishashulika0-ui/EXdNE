@@ -42,11 +42,9 @@ namespace EXdNE
 
         static void ShowAuthMenu()
         {
-            Console.WriteLine("КНИГАРНЯ");
             Console.WriteLine("1. Увійти");
             Console.WriteLine("2. Зареєструватися");
-            Console.WriteLine("3. Вийти");
-            Console.Write("Ваш вибір: ");
+            Console.Write("Вибір: ");
 
             var choice = Console.ReadLine();
 
@@ -54,13 +52,11 @@ namespace EXdNE
             {
                 case "1": Login(); break;
                 case "2": Register(); break;
-                case "3": Environment.Exit(0); break;
             }
         }
 
         static void Login()
         {
-            Console.WriteLine("ВХІД");
             Console.Write("Логін: ");
             var username = Console.ReadLine();
             Console.Write("Пароль: ");
@@ -80,7 +76,6 @@ namespace EXdNE
 
         static void Register()
         {
-            Console.WriteLine("РЕЄСТРАЦІЯ");
             Console.Write("Логін: ");
             var username = Console.ReadLine();
             Console.Write("Пароль: ");
@@ -101,14 +96,14 @@ namespace EXdNE
                         "INSERT INTO users(Id, Username, Password, Role) VALUES(@Id, @Username, @Password, @Role)",
                         new { Id = Guid.NewGuid(), Username = username, Password = password, Role = "User" });
 
-                    Console.WriteLine("Реєстрація успішна Тепер ви можете увійти");
+                    Console.WriteLine("Реєстрація успішна");
                 }
             }
         }
 
         static void ShowMainMenu()
         {
-            Console.WriteLine($"КНИГАРНЯ - Користувач: {currentUserRole}");
+            Console.WriteLine($"Користувач: {currentUserRole}");
             Console.WriteLine("1. Всі книги");
             Console.WriteLine("2. Пошук книг");
             Console.WriteLine("3. Новинки");
@@ -119,13 +114,13 @@ namespace EXdNE
             Console.WriteLine("8. Редагувати книгу");
             Console.WriteLine("9. Видалити книгу");
             Console.WriteLine("10. Продати книгу");
-            Console.WriteLine("11. Сисати книгу");
+            Console.WriteLine("11. Списати книгу");
             Console.WriteLine("12. Статистика");
             Console.WriteLine("13. Користувачі");
             Console.WriteLine("14. Акції");
             Console.WriteLine("15. Резервації");
             Console.WriteLine("16. Вийти");
-            Console.Write("Ваш вибір: ");
+            Console.Write("Вибір: ");
 
             var choice = Console.ReadLine();
 
@@ -141,15 +136,13 @@ namespace EXdNE
                 case "8": EditBook(); break;
                 case "9": DeleteBook(); break;
                 case "10": SellBook(); break;
-                case "11": OffBook(); break;
+                case "11": WriteOffBook(); break;
                 case "12": ShowStatistics(); break;
                 case "13": ShowUsers(); break;
                 case "14": ShowPromotionsMenu(); break;
                 case "15": ShowReservationsMenu(); break;
                 case "16": Logout(); break;
-                default:
-                    Console.WriteLine("Невірний вибір");
-                    break;
+                default: Console.WriteLine("Невірний вибір"); break;
             }
         }
 
@@ -166,18 +159,16 @@ namespace EXdNE
             var books = bookService.GetAllBooks();
 
             Console.WriteLine("ВСІ КНИГИ");
-            Console.WriteLine("==================");
 
             if (books.Count == 0)
             {
-                Console.WriteLine("В базі даних немає книг");
+                Console.WriteLine("Немає книг");
             }
             else
             {
                 foreach (var book in books)
                 {
                     decimal price = book.SellingPrice;
-                    string promotionInfo = "";
 
                     using (IDbConnection connection = new SqlConnection(connectionString))
                     {
@@ -192,7 +183,6 @@ namespace EXdNE
                         if (promotion != null)
                         {
                             price = book.SellingPrice * (100 - promotion.DiscountPercentage) / 100;
-                            promotionInfo = $" (Акція: -{promotion.DiscountPercentage}%)";
                         }
                     }
 
@@ -200,9 +190,9 @@ namespace EXdNE
                     Console.WriteLine($"Назва: {book.Title}");
                     Console.WriteLine($"Автор: {book.AuthorName}");
                     Console.WriteLine($"Жанр: {book.Genre}");
-                    Console.WriteLine($"Ціна: {price} грн{promotionInfo}");
+                    Console.WriteLine($"Ціна: {price} грн");
                     Console.WriteLine($"В наявності: {book.StockQuantity}");
-                    Console.WriteLine("-------------------");
+                    Console.WriteLine("---");
                 }
             }
         }
@@ -210,63 +200,47 @@ namespace EXdNE
         static void SearchBooks()
         {
             Console.Clear();
-            Console.WriteLine("ПОШУК КНИГ");
             Console.WriteLine("1. За назвою");
             Console.WriteLine("2. За автором");
             Console.WriteLine("3. За жанром");
-            Console.Write("Ваш вибір: ");
+            Console.Write("Вибір: ");
 
             var choice = Console.ReadLine();
-            Console.Write("Введіть текст для пошуку: ");
+            Console.Write("Текст для пошуку: ");
             var searchText = Console.ReadLine();
 
             List<Book> results = new List<Book>();
 
             switch (choice)
             {
-                case "1":
-                    results = searchService.SearchByTitle(searchText);
-                    Console.WriteLine($"\nПошук за назвою: '{searchText}'");
-                    break;
-                case "2":
-                    results = searchService.SearchByAuthor(searchText);
-                    Console.WriteLine($"\nПошук за автором: '{searchText}'");
-                    break;
-                case "3":
-                    results = searchService.SearchByGenre(searchText);
-                    Console.WriteLine($"\nПошук за жанром: '{searchText}'");
-                    break;
-                default:
-                    Console.WriteLine("Невірний вибір");
-                    return;
+                case "1": results = searchService.SearchByTitle(searchText); break;
+                case "2": results = searchService.SearchByAuthor(searchText); break;
+                case "3": results = searchService.SearchByGenre(searchText); break;
+                default: Console.WriteLine("Невірний вибір"); return;
             }
 
             Console.WriteLine($"Знайдено книг: {results.Count}");
-            Console.WriteLine("==================");
 
-            if (results.Count == 0)
+            foreach (var book in results)
             {
-                Console.WriteLine("Нічого не знайдено");
-            }
-            else
-            {
-                foreach (var book in results)
-                {
-                    Console.WriteLine($"ID: {book.Id}");
-                    Console.WriteLine($"Назва: {book.Title}");
-                    Console.WriteLine($"Автор: {book.AuthorName}");
-                    Console.WriteLine($"Жанр: {book.Genre}");
-                    Console.WriteLine($"Ціна: {book.SellingPrice} грн");
-                    Console.WriteLine($"В наявності: {book.StockQuantity}");
-                    Console.WriteLine("-------------------");
-                }
+                Console.WriteLine($"ID: {book.Id}");
+                Console.WriteLine($"Назва: {book.Title}");
+                Console.WriteLine($"Автор: {book.AuthorName}");
+                Console.WriteLine($"Жанр: {book.Genre}");
+                Console.WriteLine($"Ціна: {book.SellingPrice} грн");
+                Console.WriteLine($"В наявності: {book.StockQuantity}");
+                Console.WriteLine("---");
             }
         }
 
         static void ShowNewArrivals()
         {
             Console.Clear();
-            Console.Write("Виберіть період \n1. День\n2. Тиждень\n3. Місяць\n4. Рік): ");
+            Console.WriteLine("1. День");
+            Console.WriteLine("2. Тиждень");
+            Console.WriteLine("3. Місяць");
+            Console.WriteLine("4. Рік");
+            Console.Write("Виберіть період: ");
             var period = Console.ReadLine();
 
             DateTime fromDate = DateTime.Now;
@@ -285,23 +259,11 @@ namespace EXdNE
                     "SELECT * FROM books WHERE CreatedAt >= @FromDate ORDER BY CreatedAt DESC",
                     new { FromDate = fromDate }).ToList();
 
-                Console.Clear();
-                Console.WriteLine($"НОВИНКИ (з {fromDate:dd.MM.yyyy})");
-                Console.WriteLine("==================");
+                Console.WriteLine($"НОВИНКИ з {fromDate:dd.MM.yyyy}");
 
-                if (books.Count == 0)
+                foreach (var book in books)
                 {
-                    Console.WriteLine("Новинок не знайдено за цей період");
-                }
-                else
-                {
-                    foreach (var book in books)
-                    {
-                        Console.WriteLine($"Назва: {book.Title}");
-                        Console.WriteLine($"Автор: {book.AuthorName}");
-                        Console.WriteLine($"Дата додавання: {book.CreatedAt:dd.MM.yyyy}");
-                        Console.WriteLine("-------------------");
-                    }
+                    Console.WriteLine($"{book.Title} - {book.AuthorName} - {book.CreatedAt:dd.MM.yyyy}");
                 }
             }
         }
@@ -309,7 +271,11 @@ namespace EXdNE
         static void ShowPopularBooks()
         {
             Console.Clear();
-            Console.Write("Виберіть період (1-день, 2-тиждень, 3-місяць, 4-рік): ");
+            Console.WriteLine("1. День");
+            Console.WriteLine("2. Тиждень");
+            Console.WriteLine("3. Місяць");
+            Console.WriteLine("4. Рік");
+            Console.Write("Виберіть період: ");
             var period = Console.ReadLine();
 
             DateTime fromDate = DateTime.Now;
@@ -336,25 +302,14 @@ namespace EXdNE
                     ORDER BY TotalSold DESC",
                     new { FromDate = fromDate }).ToList();
 
-                Console.Clear();
-                Console.WriteLine($"НАЙПОПУЛЯРНІШІ КНИГИ ЗА {periodName}");
-                Console.WriteLine("==================");
+                Console.WriteLine($"ПОПУЛЯРНІ КНИГИ ЗА {periodName}");
 
-                if (popularBooks.Count == 0)
+                int i = 1;
+                foreach (var book in popularBooks)
                 {
-                    Console.WriteLine("Немає даних про продажі за цей період");
-                }
-                else
-                {
-                    int i = 1;
-                    foreach (var book in popularBooks)
+                    if (book.TotalSold > 0)
                     {
-                        if (book.TotalSold > 0)
-                        {
-                            Console.WriteLine($"{i++}. {book.Title} - {book.AuthorName}");
-                            Console.WriteLine($"   Продано: {book.TotalSold} шт.");
-                            Console.WriteLine("-------------------");
-                        }
+                        Console.WriteLine($"{i++}. {book.Title} - {book.AuthorName} - продано {book.TotalSold}");
                     }
                 }
             }
@@ -363,7 +318,11 @@ namespace EXdNE
         static void ShowPopularAuthors()
         {
             Console.Clear();
-            Console.Write("Виберіть період (1-день, 2-тиждень, 3-місяць, 4-рік): ");
+            Console.WriteLine("1. День");
+            Console.WriteLine("2. Тиждень");
+            Console.WriteLine("3. Місяць");
+            Console.WriteLine("4. Рік");
+            Console.Write("Виберіть період: ");
             var period = Console.ReadLine();
 
             DateTime fromDate = DateTime.Now;
@@ -390,26 +349,14 @@ namespace EXdNE
                     ORDER BY TotalSold DESC",
                     new { FromDate = fromDate }).ToList();
 
-                Console.Clear();
-                Console.WriteLine($"НАЙПОПУЛЯРНІШІ АВТОРИ ЗА {periodName}");
-                Console.WriteLine("==================");
+                Console.WriteLine($"ПОПУЛЯРНІ АВТОРИ ЗА {periodName}");
 
-                if (popularAuthors.Count == 0)
+                int i = 1;
+                foreach (var author in popularAuthors)
                 {
-                    Console.WriteLine("Немає даних про продажі за цей період");
-                }
-                else
-                {
-                    int i = 1;
-                    foreach (var author in popularAuthors)
+                    if (author.TotalSold > 0)
                     {
-                        if (author.TotalSold > 0)
-                        {
-                            Console.WriteLine($"{i++}. {author.AuthorName}");
-                            Console.WriteLine($"   Продано книг: {author.TotalSold} шт.");
-                            Console.WriteLine($"   Різних книг: {author.BooksCount}");
-                            Console.WriteLine("-------------------");
-                        }
+                        Console.WriteLine($"{i++}. {author.AuthorName} - продано {author.TotalSold} книг");
                     }
                 }
             }
@@ -418,7 +365,11 @@ namespace EXdNE
         static void ShowPopularGenres()
         {
             Console.Clear();
-            Console.Write("Виберіть період (1-день, 2-тиждень, 3-місяць, 4-рік): ");
+            Console.WriteLine("1. День");
+            Console.WriteLine("2. Тиждень");
+            Console.WriteLine("3. Місяць");
+            Console.WriteLine("4. Рік");
+            Console.Write("Виберіть період: ");
             var period = Console.ReadLine();
 
             DateTime fromDate = DateTime.Now;
@@ -445,26 +396,14 @@ namespace EXdNE
                     ORDER BY TotalSold DESC",
                     new { FromDate = fromDate }).ToList();
 
-                Console.Clear();
-                Console.WriteLine($"НАЙПОПУЛЯРНІШІ ЖАНРИ ЗА {periodName}");
-                Console.WriteLine("==================");
+                Console.WriteLine($"ПОПУЛЯРНІ ЖАНРИ ЗА {periodName}");
 
-                if (popularGenres.Count == 0)
+                int i = 1;
+                foreach (var genre in popularGenres)
                 {
-                    Console.WriteLine("Немає даних про продажі за цей період");
-                }
-                else
-                {
-                    int i = 1;
-                    foreach (var genre in popularGenres)
+                    if (genre.TotalSold > 0)
                     {
-                        if (genre.TotalSold > 0)
-                        {
-                            Console.WriteLine($"{i++}. {genre.Genre}");
-                            Console.WriteLine($"   Продано книг: {genre.TotalSold} шт.");
-                            Console.WriteLine($"   Різних книг: {genre.BooksCount}");
-                            Console.WriteLine("-------------------");
-                        }
+                        Console.WriteLine($"{i++}. {genre.Genre} - продано {genre.TotalSold} книг");
                     }
                 }
             }
@@ -474,38 +413,28 @@ namespace EXdNE
         {
             if (currentUserRole != "Admin")
             {
-                Console.WriteLine("Доступ заборонено! Потрібні права адміністратора");
+                Console.WriteLine("Доступ заборонено");
                 return;
             }
 
             Console.Clear();
-            Console.WriteLine("ДОДАВАННЯ КНИГИ");
-
             Console.Write("Назва: ");
             var title = Console.ReadLine();
-
             Console.Write("Автор: ");
             var author = Console.ReadLine();
-
             Console.Write("Видавництво: ");
             var publisher = Console.ReadLine();
-
-            Console.Write("Кількість сторінок: ");
+            Console.Write("Сторінок: ");
             int.TryParse(Console.ReadLine(), out int pageCount);
-
             Console.Write("Жанр: ");
             var genre = Console.ReadLine();
-
-            Console.Write("Рік видання: ");
+            Console.Write("Рік: ");
             int.TryParse(Console.ReadLine(), out int year);
-
             Console.Write("Собівартість: ");
             decimal.TryParse(Console.ReadLine(), out decimal cost);
-
-            Console.Write("Ціна продажу: ");
+            Console.Write("Ціна: ");
             decimal.TryParse(Console.ReadLine(), out decimal price);
-
-            Console.Write("Кількість на складі: ");
+            Console.Write("Кількість: ");
             int.TryParse(Console.ReadLine(), out int quantity);
 
             var book = new Book
@@ -537,14 +466,12 @@ namespace EXdNE
         {
             if (currentUserRole != "Admin")
             {
-                Console.WriteLine("Доступ заборонено! Потрібні права адміністратора");
+                Console.WriteLine("Доступ заборонено");
                 return;
             }
 
-            Console.Clear();
             ShowAllBooks();
-
-            Console.Write("Введіть ID книги для редагування: ");
+            Console.Write("ID книги: ");
             if (Guid.TryParse(Console.ReadLine(), out Guid id))
             {
                 var book = bookService.GetBookById(id);
@@ -555,7 +482,7 @@ namespace EXdNE
                 else
                 {
                     Console.WriteLine($"Редагування: {book.Title}");
-                    Console.Write($"Нова назва (залиште порожнім щоб не змінювати): ");
+                    Console.Write($"Нова назва: ");
                     var title = Console.ReadLine();
                     if (!string.IsNullOrWhiteSpace(title)) book.Title = title;
 
@@ -580,14 +507,12 @@ namespace EXdNE
         {
             if (currentUserRole != "Admin")
             {
-                Console.WriteLine("Доступ заборонено! Потрібні права адміністратора");
+                Console.WriteLine("Доступ заборонено");
                 return;
             }
 
-            Console.Clear();
             ShowAllBooks();
-
-            Console.Write("Введіть ID книги для видалення: ");
+            Console.Write("ID книги: ");
             if (Guid.TryParse(Console.ReadLine(), out Guid id))
             {
                 try
@@ -604,10 +529,8 @@ namespace EXdNE
 
         static void SellBook()
         {
-            Console.Clear();
             ShowAllBooks();
-
-            Console.Write("Введіть ID книги для продажу: ");
+            Console.Write("ID книги: ");
             if (Guid.TryParse(Console.ReadLine(), out Guid id))
             {
                 Console.Write("Кількість: ");
@@ -626,18 +549,16 @@ namespace EXdNE
             }
         }
 
-        static void OffBook()
+        static void WriteOffBook()
         {
             if (currentUserRole != "Admin")
             {
-                Console.WriteLine("Доступ заборонено! Потрібні права адміністратора");
+                Console.WriteLine("Доступ заборонено");
                 return;
             }
 
-            Console.Clear();
             ShowAllBooks();
-
-            Console.Write("Введіть ID книги для списання: ");
+            Console.Write("ID книги: ");
             if (Guid.TryParse(Console.ReadLine(), out Guid id))
             {
                 Console.Write("Кількість: ");
@@ -662,19 +583,18 @@ namespace EXdNE
             using (IDbConnection connection = new SqlConnection(connectionString))
             {
                 Console.WriteLine("СТАТИСТИКА");
-                Console.WriteLine("==================");
 
                 var totalBooks = connection.ExecuteScalar<int>("SELECT COUNT(*) FROM books");
                 Console.WriteLine($"Всього книг: {totalBooks}");
 
                 var totalStock = connection.ExecuteScalar<int>("SELECT ISNULL(SUM(StockQuantity), 0) FROM books");
-                Console.WriteLine($"Всього книг на складі: {totalStock} шт");
+                Console.WriteLine($"Книг на складі: {totalStock}");
 
                 var totalValue = connection.ExecuteScalar<decimal>("SELECT ISNULL(SUM(StockQuantity * SellingPrice), 0) FROM books");
                 Console.WriteLine($"Загальна вартість: {totalValue} грн");
 
                 var totalSales = connection.ExecuteScalar<int>("SELECT ISNULL(SUM(Quantity), 0) FROM sales");
-                Console.WriteLine($"Всього продано: {totalSales} шт");
+                Console.WriteLine($"Продано всього: {totalSales}");
 
                 var totalReservations = connection.ExecuteScalar<int>("SELECT COUNT(*) FROM reservations WHERE IsPickedUp = 0 AND ExpiryDate >= GETDATE()");
                 Console.WriteLine($"Активних резервацій: {totalReservations}");
@@ -686,11 +606,11 @@ namespace EXdNE
                 var genreStats = connection.Query("SELECT Genre, COUNT(*) as Count FROM books GROUP BY Genre").ToList();
                 foreach (var stat in genreStats)
                 {
-                    Console.WriteLine($"  {stat.Genre}: {stat.Count} книг");
+                    Console.WriteLine($"  {stat.Genre}: {stat.Count}");
                 }
 
                 var avgPrice = connection.ExecuteScalar<decimal>("SELECT ISNULL(AVG(SellingPrice), 0) FROM books");
-                Console.WriteLine($"\nСередня ціна книги: {Math.Round(avgPrice, 2)} грн");
+                Console.WriteLine($"Середня ціна: {Math.Round(avgPrice, 2)} грн");
             }
         }
 
@@ -698,7 +618,7 @@ namespace EXdNE
         {
             if (currentUserRole != "Admin")
             {
-                Console.WriteLine("Доступ заборонено! Потрібні права адміністратора");
+                Console.WriteLine("Доступ заборонено");
                 return;
             }
 
@@ -706,22 +626,11 @@ namespace EXdNE
             using (IDbConnection connection = new SqlConnection(connectionString))
             {
                 var users = connection.Query("SELECT * FROM users").ToList();
-
                 Console.WriteLine("КОРИСТУВАЧІ");
-                Console.WriteLine("==================");
 
-                if (users.Count == 0)
+                foreach (var user in users)
                 {
-                    Console.WriteLine("В базі даних немає користувачів");
-                }
-                else
-                {
-                    foreach (var user in users)
-                    {
-                        Console.WriteLine($"Логін: {user.Username}");
-                        Console.WriteLine($"Роль: {user.Role}");
-                        Console.WriteLine("-------------------");
-                    }
+                    Console.WriteLine($"{user.Username} - {user.Role}");
                 }
             }
         }
@@ -729,13 +638,12 @@ namespace EXdNE
         static void ShowPromotionsMenu()
         {
             Console.Clear();
-            Console.WriteLine("АКЦІЇ");
-            Console.WriteLine("1. Додати акцію на книгу");
-            Console.WriteLine("2. Додати акцію на жанр");
-            Console.WriteLine("3. Список активних акцій");
+            Console.WriteLine("1. Акція на книгу");
+            Console.WriteLine("2. Акція на жанр");
+            Console.WriteLine("3. Список акцій");
             Console.WriteLine("4. Деактивувати акцію");
             Console.WriteLine("0. Назад");
-            Console.Write("Ваш вибір: ");
+            Console.Write("Вибір: ");
 
             var choice = Console.ReadLine();
 
@@ -753,17 +661,15 @@ namespace EXdNE
         {
             if (currentUserRole != "Admin")
             {
-                Console.WriteLine("Доступ заборонено! Потрібні права адміністратора");
+                Console.WriteLine("Доступ заборонено");
                 return;
             }
 
-            Console.Clear();
             ShowAllBooks();
-
-            Console.Write("Введіть ID книги: ");
+            Console.Write("ID книги: ");
             if (!Guid.TryParse(Console.ReadLine(), out Guid bookId))
             {
-                Console.WriteLine("Невірний ID!");
+                Console.WriteLine("Невірний ID");
                 return;
             }
 
@@ -776,17 +682,17 @@ namespace EXdNE
                     return;
                 }
 
-                Console.Write("Відсоток знижки: ");
+                Console.Write("Знижка %: ");
                 if (!int.TryParse(Console.ReadLine(), out int discount) || discount < 1 || discount > 99)
                 {
-                    Console.WriteLine("Невірний відсоток! (1-99)");
+                    Console.WriteLine("Невірний відсоток");
                     return;
                 }
 
-                Console.Write("Кількість днів акції: ");
+                Console.Write("Днів: ");
                 if (!int.TryParse(Console.ReadLine(), out int days) || days < 1)
                 {
-                    Console.WriteLine("Невірна кількість днів");
+                    Console.WriteLine("Невірно");
                     return;
                 }
 
@@ -806,8 +712,7 @@ namespace EXdNE
                     VALUES (@Id, @Name, @DiscountPercentage, @StartDate, @EndDate, @BookId, @IsActive)",
                     promotion);
 
-                Console.WriteLine($"Акцію додано! Нова ціна: {book.SellingPrice * (100 - discount) / 100} грн");
-                Console.WriteLine($"Дійсна до: {promotion.EndDate:dd.MM.yyyy}");
+                Console.WriteLine($"Акцію додано");
             }
         }
 
@@ -815,22 +720,20 @@ namespace EXdNE
         {
             if (currentUserRole != "Admin")
             {
-                Console.WriteLine("Доступ заборонено! Потрібні права адміністратора");
+                Console.WriteLine("Доступ заборонено");
                 return;
             }
 
-            Console.Clear();
-            Console.WriteLine("ЖАНРИ:");
             using (IDbConnection connection = new SqlConnection(connectionString))
             {
                 var genres = connection.Query("SELECT DISTINCT Genre FROM books").ToList();
                 foreach (var g in genres)
                 {
-                    Console.WriteLine($"- {g.Genre}");
+                    Console.WriteLine(g.Genre);
                 }
             }
 
-            Console.Write("Введіть назву жанру: ");
+            Console.Write("Назва жанру: ");
             var genreName = Console.ReadLine();
 
             using (IDbConnection connection = new SqlConnection(connectionString))
@@ -839,21 +742,21 @@ namespace EXdNE
 
                 if (books.Count == 0)
                 {
-                    Console.WriteLine("Книг цього жанру не знайдено");
+                    Console.WriteLine("Книг не знайдено");
                     return;
                 }
 
-                Console.Write("Відсоток знижки: ");
+                Console.Write("Знижка %: ");
                 if (!int.TryParse(Console.ReadLine(), out int discount) || discount < 1 || discount > 99)
                 {
-                    Console.WriteLine("Невірний відсоток! (1-99)");
+                    Console.WriteLine("Невірний відсоток");
                     return;
                 }
 
-                Console.Write("Кількість днів акції: ");
+                Console.Write("Днів: ");
                 if (!int.TryParse(Console.ReadLine(), out int days) || days < 1)
                 {
-                    Console.WriteLine("Невірна кількість днів");
+                    Console.WriteLine("Невірно");
                     return;
                 }
 
@@ -873,8 +776,7 @@ namespace EXdNE
                     VALUES (@Id, @Name, @DiscountPercentage, @StartDate, @EndDate, @Genre, @IsActive)",
                     promotion);
 
-                Console.WriteLine($"Акцію додано на жанр '{genreName}'! Знижка {discount}% на {books.Count} книг");
-                Console.WriteLine($"Дійсна до: {promotion.EndDate:dd.MM.yyyy}");
+                Console.WriteLine($"Акцію додано");
             }
         }
 
@@ -884,34 +786,17 @@ namespace EXdNE
             using (IDbConnection connection = new SqlConnection(connectionString))
             {
                 var promotions = connection.Query(@"
-                    SELECT p.*, 
-                           b.Title as BookTitle 
+                    SELECT p.*, b.Title as BookTitle 
                     FROM promotions p
                     LEFT JOIN books b ON p.BookId = b.Id
                     WHERE p.IsActive = 1 AND p.EndDate >= GETDATE()
                     ORDER BY p.EndDate").ToList();
 
                 Console.WriteLine("АКТИВНІ АКЦІЇ");
-                Console.WriteLine("==================");
 
-                if (promotions.Count == 0)
+                foreach (var p in promotions)
                 {
-                    Console.WriteLine("Немає активних акцій");
-                }
-                else
-                {
-                    foreach (var p in promotions)
-                    {
-                        Console.WriteLine($"Назва: {p.Name}");
-                        Console.WriteLine($"Знижка: {p.DiscountPercentage}%");
-                        if (p.BookTitle != null)
-                            Console.WriteLine($"Книга: {p.BookTitle}");
-                        if (p.Genre != null)
-                            Console.WriteLine($"Жанр: {p.Genre}");
-                        Console.WriteLine($"Дійсна до: {p.EndDate:dd.MM.yyyy}");
-                        Console.WriteLine($"ID: {p.Id}");
-                        Console.WriteLine("-------------------");
-                    }
+                    Console.WriteLine($"{p.Name} - {p.DiscountPercentage}% до {p.EndDate:dd.MM.yyyy} ID:{p.Id}");
                 }
             }
         }
@@ -920,16 +805,15 @@ namespace EXdNE
         {
             if (currentUserRole != "Admin")
             {
-                Console.WriteLine("Доступ заборонено! Потрібні права адміністратора");
+                Console.WriteLine("Доступ заборонено");
                 return;
             }
 
             ShowActivePromotions();
-
-            Console.Write("Введіть ID акції для деактивації: ");
+            Console.Write("ID акції: ");
             if (!Guid.TryParse(Console.ReadLine(), out Guid promotionId))
             {
-                Console.WriteLine("Невірний ID!");
+                Console.WriteLine("Невірний ID");
                 return;
             }
 
@@ -949,12 +833,11 @@ namespace EXdNE
         static void ShowReservationsMenu()
         {
             Console.Clear();
-            Console.WriteLine("РЕЗЕРВАЦІЇ");
             Console.WriteLine("1. Зарезервувати книгу");
             Console.WriteLine("2. Забрати резерв");
-            Console.WriteLine("3. Список активних резервацій");
+            Console.WriteLine("3. Список резервацій");
             Console.WriteLine("0. Назад");
-            Console.Write("Ваш вибір: ");
+            Console.Write("Вибір: ");
 
             var choice = Console.ReadLine();
 
@@ -971,17 +854,15 @@ namespace EXdNE
         {
             if (currentUserRole != "Admin")
             {
-                Console.WriteLine("Тільки адмін може створювати резервації");
+                Console.WriteLine("Тільки адмін");
                 return;
             }
 
-            Console.Clear();
             ShowAllBooks();
-
-            Console.Write("Введіть ID книги для резерву: ");
+            Console.Write("ID книги: ");
             if (!Guid.TryParse(Console.ReadLine(), out Guid bookId))
             {
-                Console.WriteLine("Невірний ID!");
+                Console.WriteLine("Невірний ID");
                 return;
             }
 
@@ -994,13 +875,13 @@ namespace EXdNE
                     return;
                 }
 
-                Console.Write("Введіть логін користувача: ");
+                Console.Write("Логін користувача: ");
                 var username = Console.ReadLine();
 
                 var user = connection.QueryFirstOrDefault("SELECT * FROM users WHERE Username = @Username", new { Username = username });
                 if (user == null)
                 {
-                    Console.WriteLine("Користувача з таким логіном не знайдено");
+                    Console.WriteLine("Користувача не знайдено");
                     return;
                 }
 
@@ -1016,7 +897,7 @@ namespace EXdNE
 
                 if (book.StockQuantity < quantity)
                 {
-                    Console.WriteLine("Недостатньо книг на складі");
+                    Console.WriteLine("Недостатньо книг");
                     return;
                 }
 
@@ -1037,20 +918,17 @@ namespace EXdNE
                     VALUES (@Id, @BookId, @CustomerName, @Quantity, @ReservationDate, @ExpiryDate, @IsPickedUp, @UserId)",
                     reservation);
 
-                Console.WriteLine($"Книгу '{book.Title}' зарезервовано для {customerName} в кількості {quantity} шт");
-                Console.WriteLine($"Резерв дійсний до: {reservation.ExpiryDate:dd.MM.yyyy}");
+                Console.WriteLine($"Книгу зарезервовано");
             }
         }
 
         static void PickupReservation()
         {
-            Console.Clear();
             ShowActiveReservations();
-
-            Console.Write("Введіть ID резервації для видачі: ");
+            Console.Write("ID резервації: ");
             if (!Guid.TryParse(Console.ReadLine(), out Guid reservationId))
             {
-                Console.WriteLine("Невірний ID!");
+                Console.WriteLine("Невірний ID");
                 return;
             }
 
@@ -1068,13 +946,13 @@ namespace EXdNE
 
                     if (reservation == null)
                     {
-                        Console.WriteLine("Резервацію не знайдено або термін минув");
+                        Console.WriteLine("Резервацію не знайдено");
                         return;
                     }
 
                     if (reservation.StockQuantity < reservation.Quantity)
                     {
-                        Console.WriteLine("Недостатньо книг на складі");
+                        Console.WriteLine("Недостатньо книг");
                         return;
                     }
 
@@ -1092,12 +970,12 @@ namespace EXdNE
                         new { BookId = reservation.BookId, Quantity = reservation.Quantity, UserId = currentUserId }, transaction);
 
                     transaction.Commit();
-                    Console.WriteLine($"Книгу видано покупцю {reservation.CustomerName}");
+                    Console.WriteLine("Книгу видано");
                 }
                 catch
                 {
                     transaction.Rollback();
-                    Console.WriteLine("Помилка при видачі резерву");
+                    Console.WriteLine("Помилка");
                 }
             }
         }
@@ -1115,23 +993,10 @@ namespace EXdNE
                     ORDER BY r.ExpiryDate", new { }).ToList();
 
                 Console.WriteLine("АКТИВНІ РЕЗЕРВАЦІЇ");
-                Console.WriteLine("==================");
 
-                if (reservations.Count == 0)
+                foreach (var r in reservations)
                 {
-                    Console.WriteLine("Немає активних резервацій");
-                }
-                else
-                {
-                    foreach (var r in reservations)
-                    {
-                        Console.WriteLine($"ID: {r.Id}");
-                        Console.WriteLine($"Книга: {r.BookTitle}");
-                        Console.WriteLine($"Покупець: {r.CustomerName}");
-                        Console.WriteLine($"Кількість: {r.Quantity}");
-                        Console.WriteLine($"Резерв до: {r.ExpiryDate:dd.MM.yyyy}");
-                        Console.WriteLine("-------------------");
-                    }
+                    Console.WriteLine($"ID:{r.Id} {r.BookTitle} - {r.CustomerName} - {r.Quantity} шт. до {r.ExpiryDate:dd.MM.yyyy}");
                 }
             }
         }
